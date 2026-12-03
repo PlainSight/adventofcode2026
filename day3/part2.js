@@ -24,16 +24,18 @@ function addv(p, v) {
     return [p[0]+v[0], p[1]+v[1]];
 }
 
-function otherPoints(p, v) {
-    var ps = [];
+function otherPointsExist(p, v) {
     var lastP = p;
     var vec = v;
+
     for(var i = 0; i < 2; i++) {
         lastP = addv(lastP, vec);
-        ps.push(lastP);
+        if (!has(lastP[0], lastP[1])) {
+            return false;
+        }
         vec = rotv(vec);
     }
-    return ps;
+    return true;
 }
 
 var count = 0;
@@ -45,8 +47,7 @@ for(var ci = 0; ci < corners.length-1; ci++) {
         var cc = corners[cci];
         var vec = [cc[0]-c[0], cc[1]-c[1]];
         if (vec[0] >= 0 && vec[1] > 0) { // only persue 1/4 of vectors to avoid duplication. must have > and a >=
-            var otherPs = otherPoints(cc, rotv(vec));
-            if(otherPs.filter(p => has(p[0], p[1])).length == 2) {
+            if(otherPointsExist(cc, rotv(vec))) {
                 count++;
             }
         }
