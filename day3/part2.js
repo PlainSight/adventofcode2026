@@ -12,20 +12,9 @@ input.forEach((y, yi) => {
     });
 })
 
-var hasPoint = {};
-
-input.forEach((y, yi) => {
-    y.forEach((x, xi) => {
-        if (x == '#' ) { 
-            hasPoint[xi+','+yi] = true; 
-        }
-    });
-});
-
 function has(x, y) {
-    return hasPoint[x+','+y];
+    return input[y] && input[y][x] == '#';
 }
-
 
 function rotv(v) {
     return [-v[1], v[0]];
