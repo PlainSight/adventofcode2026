@@ -35,11 +35,11 @@ function addv(p, v) {
     return [p[0]+v[0], p[1]+v[1]];
 }
 
-function allPoints(p, v) {
+function otherPoints(p, v) {
     var ps = [];
     var lastP = p;
     var vec = v;
-    for(var i = 0; i < 3; i++) {
+    for(var i = 0; i < 2; i++) {
         lastP = addv(lastP, vec);
         ps.push(lastP);
         vec = rotv(vec);
@@ -49,17 +49,19 @@ function allPoints(p, v) {
 
 var count = 0;
 
-corners.forEach((c, ci) => {
-    corners.forEach((cc, cci) => {
-        if (ci != cci) {
-            var start = c;
-            var vec = [cc[0]-c[0], cc[1]-c[1]];
-            var otherPs = allPoints(start, vec);
-            if(otherPs.filter(p => has(p[0], p[1])).length == 3) {
+// we only look down and right to find the first neighbour
+for(var ci = 0; ci < corners.length-1; ci++) {
+    for(var cci = ci+1; cci < corners.length; cci++) {
+        var c = corners[ci];
+        var cc = corners[cci];
+        var vec = [cc[0]-c[0], cc[1]-c[1]];
+        if (vec[0] >= 0 && vec[1] > 0) { // only persue 1/4 of vectors to avoid duplication. must have > and a >=
+            var otherPs = otherPoints(cc, rotv(vec));
+            if(otherPs.filter(p => has(p[0], p[1])).length == 2) {
                 count++;
             }
         }
-    })
-});
+    }
+}
 
-console.log(count/4);
+console.log(count);
