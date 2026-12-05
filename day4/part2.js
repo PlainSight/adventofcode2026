@@ -20,10 +20,7 @@ function solve(arr) {
 o:  for(var i = 1; i <= arr.length; i++) {
         var kernel = new Array(i);
 
-        for(var j = 0; j < i; j++) {
-            setOrCheck(kernel, arr, j);
-        }
-        for(var r = kernel.length; r < arr.length; r++) {
+        for(var r = 0; r < arr.length; r++) {
             if (!setOrCheck(kernel, arr, r)) {
                 continue o;
             }
