@@ -123,15 +123,4 @@ while(unlocated.length) {
     }
 }
 
-console.log(knownPositions[2026]);
-
-// Object.keys(neighbours).forEach(n => {
-//     if (knownPositions[n]) {
-//         return;
-//     }
-//     knownPositions[n] = findPositionFor(n);
-// })
-
-//console.log(possibleCoords);
-//console.log(xmin, xmax, ymin, ymax);
-
+console.log(knownPositions[2026].join(','));
