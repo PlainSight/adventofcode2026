@@ -6,14 +6,35 @@ var patternA = /(.+) is at (\d+),(\d+)/;
 var patternB = /(.+) is ([\+\-]\d+),([\+\-]\d+) from (.+)/;
 var patternC = /(.+) is between (.+) and (.+)/;
 
-var knownValues = {};
+var links = {};
 
-var outputsByInputs = [];
+function addLink(a, b) {
+    links[a] = links[a] || [];
+    if (!links[a].includes(b)) {
+        links[a].push(b);
+    }
 
-var statements = {};
+    links[b] = links[b] || [];
+    if (!links[b].includes(a)) {
+        links[b].push(a);
+    }
+}
 
-function addValue(name, v) {
-    knownValues[name] = v;
+var variables = {};
+
+function assignIndices() {
+    var keys = Object.keys(variables);
+    keys.forEach((k, ki) => {
+        // each variable has 2 indices in the equations
+        variables[k] = ki*2;
+    });
+}
+
+var equations = [];
+
+function buildEquation(parts) {
+
+
 }
 
 function addStatement(name, f, inputs) {
@@ -24,13 +45,41 @@ function addStatement(name, f, inputs) {
     });
 }
 
-function evaluate(name) {
-    if (knownValues[name] == null) {
-        return null;
+// two passes -- find variables then build equations
+input.forEach(i => {
+    if (patternB.test(i)) {
+        var parts = patternB.exec(i);
+        addLink(parts[1], parts[4]);
     }
-    return knownValues[name];
+    if (patternC.test(i)) {
+        var parts = patternC.exec(i);
+        addLink(parts[1], parts[2]);
+        addLink(parts[2], parts[3]);
+        addLink(parts[3], parts[1]);
+    }
+});
+
+//find all variables linked to 'X'
+
+{
+    var stack = ['X'];
+    var seen = {};
+
+    while(stack.length) {
+        var top = stack.shift();
+        if(seen[top]) {
+            continue;
+        }
+        seen[top] = top;
+        stack.push(...links[top]);
+    }
+
+    variables = seen;
 }
 
+console.log(Object.values(variables).length);
+
+// find equations
 input.forEach(i => {
     if (patternA.test(i)) {
         var parts = patternA.exec(i);
@@ -45,13 +94,6 @@ input.forEach(i => {
             }
             return [ from[0] + parseInt(parts[2]), from[1] + parseInt(parts[3]) ];
         }, [ parts[4] ]);
-        addStatement(parts[4], () => {
-            var from = evaluate(parts[1]);
-            if (from == null) {
-                return null;
-            }
-            return [ from[0] - parseInt(parts[2]), from[1] - parseInt(parts[3]) ];
-        }, [ parts[1] ]);
     }
     if (patternC.test(i)) {
         var parts = patternC.exec(i);
@@ -67,53 +109,9 @@ input.forEach(i => {
             }
             return [ (froma[0] + fromb[0]) / 2, (froma[1] + fromb[1]) / 2 ];
         }, [ parts[2], parts[3] ]);
-        // extends from
-        addStatement(parts[2], () => {
-            var mid = evaluate(parts[1]);
-            var from = evaluate(parts[3]);
-            if (mid == null || from == null) {
-                return null;
-            }
-            var vec = [mid[0] - from[0], mid[1] - from[1]];
-            //3->1->2
-            return [ mid[0]+vec[0], mid[1]+vec[1] ];
-        }, [ parts[1], parts[3] ]);
-        // extends from
-        addStatement(parts[3], () => {
-            var mid = evaluate(parts[1]);
-            var from = evaluate(parts[2]);
-            if (mid == null || from == null) {
-                return null;
-            }
-            var vec = [mid[0] - from[0], mid[1] - from[1]];
-            //2->1->3
-            return [ mid[0]+vec[0], mid[1]+vec[1] ];
-        }, [ parts[1], parts[2] ]);
     }
 });
 
-while(outputsByInputs.length) {
-    var top = outputsByInputs.shift();
-
-    var out = top.out;
-    var valid = false;
-    statements[out].forEach(o => {
-        var res = o();
-        if (res != null) {
-            if (res.some(r => r != Math.floor(r))) {
-                console.log('eval', out, res);
-                console.log(outputsByInputs.length);
-                console.log("ERROR", out);
-                throw 'float error';
-            }
-            knownValues[out] = res;
-            valid = true;
-        }
-    });
-    if (!valid) {
-        outputsByInputs.push(top);
-    }
-}
 
 
 console.log(knownValues['X']);
