@@ -6,6 +6,8 @@ var patternA = /(.+) is at (\d+),(\d+)/;
 var patternB = /(.+) is ([\+\-]\d+),([\+\-]\d+) from (.+)/;
 var patternC = /(.+) is between (.+) and (.+)/;
 
+var find = 'X';
+
 var links = {};
 
 function addLink(a, b) {
@@ -22,28 +24,27 @@ function addLink(a, b) {
 
 var variables = {};
 
-function assignIndices() {
-    var keys = Object.keys(variables);
-    keys.forEach((k, ki) => {
-        // each variable has 2 indices in the equations
-        variables[k] = ki*2;
-    });
+var equationsX = [];
+var equationsY = [];
+
+function buildEquation(parts, equations) {
+    if (variables[parts[0].name] != null) {
+        var equation = [];
+        equation.length = Object.keys(variables).length+1;
+        for(var i = 0; i < equation.length; i++) {
+            equation[i] = 0;
+        }
+        parts.forEach(p => {
+            if (p.name == '_') {
+                equation[equation.length-1] = p.value;
+            } else {
+                equation[variables[p.name]] = p.value;
+            }
+        });
+        equations.push(equation);
+    }
 }
 
-var equations = [];
-
-function buildEquation(parts) {
-
-
-}
-
-function addStatement(name, f, inputs) {
-    statements[name] = (statements[name] || []);
-    statements[name].push(f);
-    inputs.forEach(ip => {
-        outputsByInputs.push({ in: ip, out: name});
-    });
-}
 
 // two passes -- find variables then build equations
 input.forEach(i => {
@@ -60,9 +61,8 @@ input.forEach(i => {
 });
 
 //find all variables linked to 'X'
-
 {
-    var stack = ['X'];
+    var stack = [find];
     var seen = {};
 
     while(stack.length) {
@@ -77,41 +77,76 @@ input.forEach(i => {
     variables = seen;
 }
 
-console.log(Object.values(variables).length);
+// assign indices
+{
+    var keys = Object.keys(variables);
+    keys.forEach((k, ki) => {
+        // each variable has 2 indices in the equations
+        variables[k] = ki;
+    });
+}
 
 // find equations
 input.forEach(i => {
     if (patternA.test(i)) {
         var parts = patternA.exec(i);
-        addValue(parts[1], [ parseInt(parts[2]), parseInt(parts[3]) ]);
+        buildEquation([ { name: parts[1], value: 1}, { name: '_', value: parseInt(parts[2])} ], equationsX);
+        buildEquation([ { name: parts[1], value: 1}, { name: '_', value: parseInt(parts[3])} ], equationsY);
     }
     if (patternB.test(i)) {
         var parts = patternB.exec(i);
-        addStatement(parts[1], () => {
-            var from = evaluate(parts[4]);
-            if (from == null) {
-                return null;
-            }
-            return [ from[0] + parseInt(parts[2]), from[1] + parseInt(parts[3]) ];
-        }, [ parts[4] ]);
+
+        buildEquation([ { name: parts[1], value: 1 }, { name: parts[4], value: -1 }, { name: '_', value: parseInt(parts[2]) } ], equationsX);
+        buildEquation([ { name: parts[1], value: 1 }, { name: parts[4], value: -1 }, { name: '_', value: parseInt(parts[3]) } ], equationsY);
     }
     if (patternC.test(i)) {
         var parts = patternC.exec(i);
         // between
-        addStatement(parts[1], () => {
-            var froma = evaluate(parts[2]);
-            var fromb = evaluate(parts[3]);
-            if (froma == null || fromb == null) {
-                return null;
-            }
-            if (((froma[1] + fromb[1]) / 2) == 13292.5) {
-                console.log("DUDE", froma, fromb);
-            }
-            return [ (froma[0] + fromb[0]) / 2, (froma[1] + fromb[1]) / 2 ];
-        }, [ parts[2], parts[3] ]);
+        buildEquation([ { name: parts[1], value: 2 }, { name: parts[2], value: -1 }, { name: parts[3], value: -1 } ], equationsX);
+        buildEquation([ { name: parts[1], value: 2 }, { name: parts[2], value: -1 }, { name: parts[3], value: -1 } ], equationsY);
     }
 });
 
+function subtractColumn(target, sub, columnIndex) {
+    if (target[columnIndex] == 0) {
+        return;
+    }
+    var multiplier = target[columnIndex] / sub[columnIndex];
+    for(var i = 0; i < target.length; i++) {
+        target[i] = target[i] - (sub[i] * multiplier);
+        if (isNaN(target[i])) {
+            throw target, sub, columnIndex;
+        }
+    }
+}
 
+function echelonForm(equation) {
+    var goodRows = [];
+    var badRows = [...equation];
+    for(var column = 0; column < equation[0].length-1; column++) {
+        var subjectRowIndex = badRows.findIndex(r => r[column] != 0);
+        if (subjectRowIndex == -1) {
+            continue;
+        }
+        var subjectRow = badRows.splice(subjectRowIndex, 1)[0];
+        goodRows.forEach(gr => {
+            subtractColumn(gr, subjectRow, column);
+        });
+        badRows.forEach(gr => {
+            subtractColumn(gr, subjectRow, column);
+        })
+        goodRows.push(subjectRow);
+    }
+    console.log(goodRows[0].join(','));
+    return goodRows;
+}
 
-console.log(knownValues['X']);
+function solveEquation(equation, forVariable) {
+    var ef = echelonForm(equation);
+    var row = ef.find(r => r[variables[forVariable]] != 0);
+    return row[row.length-1] / row[variables[forVariable]];
+}
+
+var x = solveEquation(equationsX, 'X');
+var y = solveEquation(equationsY, 'X');
+console.log([x, y].join(','));
