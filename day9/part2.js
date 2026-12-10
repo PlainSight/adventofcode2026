@@ -187,9 +187,37 @@ var solutionsForGroups = {};
 function addSolution(setId, idList, tilesValues) {
     solutionsForGroups[setId] = solutionsForGroups[setId] || [];
     solutionsForGroups[setId].push({
-        ids: idList,
+        coords: idList,
         tiles: tilesValues
     })
+}
+
+function checkForLoop(board, x, y, steps) {
+    var startx = x;
+    var starty = y;
+    var tile = board[y][x];
+    var conns = connects[tile];
+    var dir = conns[0];
+
+    for(var i = 0; i < steps; i++) {
+        if (!dir) {
+            return true;
+        }
+        x = x+dir[0];
+        y = y+dir[1];
+        if (x == startx && y == starty) {
+            console.log('found loop');
+            return true;
+        }
+        tile = board[y][x];
+        if (tile == '.') {
+            return false;
+        }
+        conns = connects[tile];
+        var matchingDir = conns.findIndex(c => directionsOppose(dir, c));
+        dir = conns[conns.length-matchingDir-1];
+    }
+    return false;
 }
 
 function solveStep(board, setId, list, n) {
@@ -209,7 +237,9 @@ function solveStep(board, setId, list, n) {
     var possibleTiles = tilesForDirections(dirs);
     possibleTiles.forEach(pt => {
         board[list[n][1]][list[n][0]] = pt;
-        solveStep(board, setId, list, n+1);
+        if(!checkForLoop(board, list[n][0], list[n][1], n+1)) {
+            solveStep(board, setId, list, n+1);
+        }
         board[list[n][1]][list[n][0]] = '.';
     });
     return;
@@ -255,6 +285,17 @@ locationsOfDots.forEach(lod => {
     }
     floodAndSolve(input, lod[0], lod[1]);
 });
+
+function insertSolutions(board, solution) {
+    solution.coords.forEach((c, i) => {
+        var tile = solution.tiles[i];
+        board[c[1]][c[0]] = tile;
+    })
+}
+
+Object.values(solutionsForGroups).forEach(sg => {
+    insertSolutions(input, sg[1]);
+})
 
 printBoard(input);
 
