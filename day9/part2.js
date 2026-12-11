@@ -38,9 +38,17 @@ function directionsMatch(d1, d2) {
     return (d1[0] == d2[0] && d1[1] == d2[1]);
 }
 
-function printBoard(board) {
-    for(var y = 0; y < board.length; y++) {
-        console.log(board[y].join(''));
+function printBoard(board, xmin = null, xmax = null, ymin = null, ymax = null) {
+    ymin = ymin || 0;
+    xmin = xmin || 0;
+    ymax = ymax || board.length;
+    xmax = xmax || board[0].length;
+    for(var y = ymin; y < ymax; y++) {
+        var str = '';
+        for(var x = xmin; x < xmax; x++) {
+            str += board[y][x];
+        }
+        console.log(str);
     }
 }
 
@@ -165,6 +173,25 @@ input.forEach((y, yi) => {
     })
 });
 
+function entryNeighbours(board, x, y) {
+    var neighbours = [];
+
+    [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0]
+    ].forEach(d => {
+        if (board[y+d[1]] && board[y+d[1]][x+d[0]] && board[y+d[1]][x+d[0]] != '.' && board[y+d[1]][x+d[0]] != '#') {
+            if (connects[board[y+d[1]][x+d[0]]].some(dd => directionsOppose(dd, d))) {
+                neighbours.push([x+d[0], y+d[1]]);
+            }
+        }
+    });
+
+    return neighbours;
+}
+
 function dotNeighbours(board, x, y) {
     var neighbours = [];
 
@@ -206,7 +233,6 @@ function checkForLoop(board, x, y, steps) {
         x = x+dir[0];
         y = y+dir[1];
         if (x == startx && y == starty) {
-            console.log('found loop');
             return true;
         }
         tile = board[y][x];
@@ -255,23 +281,48 @@ function floodAndSolve(board, x, y) {
     }
     var seenDots = {};
     var stack = [[x, y]];
+    var entries = [];
+
+    var xmin = 10000;
+    var xmax = 0;
+    var ymin = 10000;
+    var ymax = 0;
 
     while(stack.length) {
         var top = stack.shift();
         if (seenDots[top[0]+','+top[1]]) {
             continue;
         }
+
+        xmin = Math.min(xmin, top[0]);
+        xmax = Math.max(xmax, top[0]);
+        ymin = Math.min(ymin, top[1]);
+        ymax = Math.max(ymax, top[1]);
+
+
         seenDots[top[0]+','+top[1]] = top;
         seenLod[top[0]+','+top[1]] = true;
 
         var n = dotNeighbours(board, top[0], top[1]);
+        var en = entryNeighbours(board, top[0], top[1]);
 
         stack.push(...n);
+        entries.push(...en);
     }
+
+    xmin = Math.max(xmin-1, 0);
+    xmax = Math.min(xmax+2, board[0].length);
+    ymin = Math.max(ymin-1, 0);
+    ymax = Math.min(ymax+2, board.length);
     
     var toSolve = Object.values(seenDots);
 
+    console.log('entries:', entries.length);
     console.log('toSolve set of ', toSolve.length, toSolve)
+
+    console.log(xmin, xmax, ymin, ymax);
+    printBoard(input, xmin, xmax, ymin, ymax);
+
     solveStep(board, setIdCount, toSolve, 0);
     setIdCount++;
 }
