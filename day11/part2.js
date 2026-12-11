@@ -75,10 +75,10 @@ function chopRange(r, limit, less) {
     }
 }
 
-console.log('6-10 less than 6', chopRange({ n: 6, l: 4 }, 6, true));
-console.log('6-11 more than 6', chopRange({ n: 6, l: 5 }, 6, false));
-console.log('6-10 less than 6', chopRange({ n: 6, l: 4 }, 6, true));
-console.log('6-10 more than 6', chopRange({ n: 6, l: 4 }, 6, false));
+// console.log('6-10 less than 6', chopRange({ n: 6, l: 4 }, 6, true));
+// console.log('6-11 more than 6', chopRange({ n: 6, l: 5 }, 6, false));
+// console.log('6-10 less than 6', chopRange({ n: 6, l: 4 }, 6, true));
+// console.log('6-10 more than 6', chopRange({ n: 6, l: 4 }, 6, false));
 
 function parseCond(cond) {
     var condA = /^if acc < ([\+\-]?\d+)$/;
@@ -119,7 +119,6 @@ function parseInstr(instr, n) {
             if (cond) {
                 var condParts = cond({ n: a.n - num, l: a.l });
                 if (condParts[0]) {
-                    console.log('f1', condParts);
                     answers.push(condParts[0]);
                 }
                 // if (cond(a - num)) {
@@ -127,7 +126,6 @@ function parseInstr(instr, n) {
                 // }
                 var nCondParts = cond({ n: a.n, l: a.l });
                 if (nCondParts[1]) {
-                    console.log('f2', nCondParts);
                     answers.push(nCondParts[1]);
                 }
                 // if (!cond(a)) {
@@ -148,8 +146,11 @@ function parseInstr(instr, n) {
         return (a) => {
             var answers = [];
 
+            //console.log('a', a);
+
             if (cond) {
-                var condParts = cond({ n: num - a.n, l: a.l });
+                var condParts = cond({ n: num - (a.n + a.l), l: a.l });
+                //console.log('p', { n: num - a.n, l: a.l }, '->', condParts);
                 if (condParts[0]) {
                     answers.push(condParts[0]);
                 }
@@ -157,6 +158,7 @@ function parseInstr(instr, n) {
                 //     answers.push(num - a);
                 // }
                 var nCondParts = cond({ n: a.n, l: a.l });
+                //console.log('n', { n: a.n, l: a.l }, '->', nCondParts);
                 if (nCondParts[1]) {
                     answers.push(nCondParts[1]);
                 }
@@ -164,7 +166,7 @@ function parseInstr(instr, n) {
                 //     answers.push(a);
                 // }
             } else {
-                answers.push({ n: num - a.n, l: a.l });
+                answers.push({ n: num - (a.n + a.l), l: a.l });
             }
 
             return answers;
@@ -214,14 +216,6 @@ function simplifyRanges(ranges) {
     return output;
 }
 
-// console.log(simplifyRanges([
-//     { n: 5, l: 5 },
-//     { n: 7, l: 0 },
-//     { n: 9, l: 0 },
-//     { n: 12, l: 3 },
-//     { n: 14, l: 5 },
-// ]));
-
 function runProc(start) {
     var instrs = input.map((i, ii) => parseInstr(i, ii)).reverse();
 
@@ -234,7 +228,6 @@ function runProc(start) {
         });
         newAnswers.sort((a, b) => a.n - b.n);
         answers = simplifyRanges(newAnswers);
-        console.log(answers);
     });
 
     console.log(answers.reduce((a, c) => {
